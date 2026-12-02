@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | Placement Analyzer{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><p class="eyebrow">OVERVIEW</p><h1>Placement Readiness Dashboard</h1><p class="muted">Track student performance and identify areas to improve.</p></div>
+  <a class="primary-button" href="{{ url_for('add_student') }}">+ Evaluate a Student</a>
+</div>
+
+<section class="stats-grid">
+  <article class="stat-card"><span>Total Students</span><strong>{{ stats.total or 0 }}</strong><small>Student records</small></article>
+  <article class="stat-card"><span>Average Readiness</span><strong>{{ stats.avg_score or 0 }}<small class="unit">/100</small></strong><small>Overall score</small></article>
+  <article class="stat-card"><span>Placement Ready</span><strong>{{ stats.ready or 0 }}</strong><small>Score 75 and above</small></article>
+  <article class="stat-card"><span>Average Attendance</span><strong>{{ stats.avg_attendance or 0 }}<small class="unit">%</small></strong><small>Across all students</small></article>
+</section>
+
+<section class="charts-grid">
+  <article class="panel"><div class="panel-heading"><div><h2>Readiness Distribution</h2><p class="muted">Students in each category</p></div></div>
+    <div class="chart-wrap"><canvas id="readinessChart"></canvas></div>
+  </article>
+  <article class="panel"><div class="panel-heading"><div><h2>Branch Performance</h2><p class="muted">Average readiness score by branch</p></div></div>
+    <div class="chart-wrap"><canvas id="branchChart"></canvas></div>
+  </article>
+</section>
+
+<section class="panel table-panel">
+  <div class="panel-heading"><div><h2>Student Reports</h2><p class="muted">Latest student evaluations</p></div><a class="text-link" href="{{ url_for('add_student') }}">Add new →</a></div>
+  {% if students %}
+  <div class="table-scroll"><table>
+    <thead><tr><th>Student</th><th>Branch</th><th>CGPA</th><th>Attendance</th><th>Readiness</th><th>Status</th><th></th></tr></thead>
+    <tbody>{% for s in students %}
+      <tr>
+        <td><strong>{{ s.name }}</strong><small class="subline">Semester {{ s.semester }}</small></td>
+        <td>{{ s.branch }}</td><td>{{ "%.2f"|format(s.cgpa) }}</td><td>{{ s.attendance }}%</td>
+        <td><strong>{{ s.score }}%</strong></td>
+        <td><span class="status {{ 'ready' if s.status == 'Placement Ready' else ('almost' if s.status == 'Almost Ready' else 'improve') }}">{{ s.status }}</span></td>
+        <td class="actions"><a href="{{ url_for('result', student_id=s.id) }}">View</a>
+          <form method="POST" action="{{ url_for('delete_student', student_id=s.id) }}" onsubmit="return confirm('Delete this student record?')"><button class="delete-button" type="submit">Delete</button></form>
+        </td>
+      </tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}
+    <div class="empty-state"><div class="empty-icon">＋</div><h3>No student reports yet</h3><p>Add a student to generate the first placement-readiness report.</p><a class="primary-button" href="{{ url_for('add_student') }}">Add First Student</a></div>
+  {% endif %}
+</section>
+<script>
+const rows = {{ students|tojson }};
+const ready = rows.filter(s => s.status === "Placement Ready").length;
+const almost = rows.filter(s => s.status === "Almost Ready").length;
+const improve = rows.filter(s => s.status === "Needs Improvement").length;
+new Chart(document.getElementById("readinessChart"), {
+  type: "doughnut",
+  data: { labels: ["Placement Ready", "Almost Ready", "Needs Improvement"],
+    datasets: [{ data: [ready, almost, improve], backgroundColor: ["#1764d8", "#78a9f5", "#d9e4f5"], borderWidth: 0, hoverOffset: 5 }] },
+  options: { maintainAspectRatio: false, cutout: "68%", plugins: { legend: { position: "bottom" } } }
+});
+const branchLabels = {{ branches|map(attribute='branch')|list|tojson }};
+const branchScores = {{ branches|map(attribute='avg_score')|list|tojson }};
+new Chart(document.getElementById("branchChart"), {
+  type: "bar",
+  data: { labels: branchLabels, datasets: [{ label: "Average score", data: branchScores, backgroundColor: "#2875e5", borderRadius: 7, maxBarThickness: 42 }] },
+  options: { maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100, grid: { color: "#edf1f7" } }, x: { grid: { display: false } } }, plugins: { legend: { display: false } } }
+});
+</script>
+{% endblock %}

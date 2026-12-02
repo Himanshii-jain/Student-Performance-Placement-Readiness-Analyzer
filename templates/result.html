@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Readiness Report | Placement Analyzer{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">STUDENT REPORT</p><h1>{{ student.name }}</h1><p class="muted">{{ student.branch }} · Semester {{ student.semester }}</p></div><a class="secondary-button" href="{{ url_for('dashboard') }}">← Dashboard</a></div>
+<section class="result-layout">
+  <article class="panel score-panel">
+    <p class="eyebrow">OVERALL READINESS SCORE</p>
+    <div class="score-number">{{ student.score }}<span>%</span></div>
+    <div class="progress-track"><div class="progress-fill" style="width: {{ student.score }}%"></div></div>
+    <span class="status {{ 'ready' if student.status == 'Placement Ready' else ('almost' if student.status == 'Almost Ready' else 'improve') }}">{{ student.status }}</span>
+    <p class="muted score-caption">This score is an educational indicator based on the details submitted.</p>
+  </article>
+  <article class="panel"><h2>Performance Snapshot</h2>
+    <div class="metric-list">
+      {% for label, value, suffix in [("CGPA", student.cgpa, "/10"), ("Attendance", student.attendance, "%"), ("Coding", student.coding, "%"), ("Aptitude", student.aptitude, "%"), ("Communication", student.communication, "%"), ("DSA", student.dsa, "%"), ("Projects", student.projects, "")] %}
+      <div class="metric-row"><span>{{ label }}</span><strong>{{ value }}{{ suffix }}</strong></div>
+      {% endfor %}
+    </div>
+  </article>
+</section>
+<section class="panel suggestions-panel"><h2>Recommended Improvements</h2><p class="muted">Focus on these areas to improve placement preparation.</p>
+  <ul class="suggestions">{% for item in student.suggestions.split('. ') %}{% if item %}<li>{{ item }}</li>{% endif %}{% endfor %}</ul>
+  <a class="primary-button" href="{{ url_for('add_student') }}">Evaluate Another Student</a>
+</section>
+{% endblock %}
